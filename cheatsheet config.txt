@@ -1,0 +1,385 @@
+停止config 
+-----
+*tous les switches*
+hostname XXX
+enable secret eslem
+line console 0
+password eslem
+login
+exit
+line vty 0 4
+password eslem
+login
+exit
+service password-encryption
+banner motd #m!!Unauthorized access is prohibited please do not proceed any further!#m
+---create vlan----
+vlan 10
+name VLANEtudiant 
+exit
+vlan 20
+name VLANEnseignants
+exit
+vlan 30
+name VLANAdmin
+exit
+vlan 80
+name VLANTransit
+exit
+******SW-Salle1******* 
+interface range e0/2 - 3
+switchport trunk encapsulation dot1q
+switchport mode trunk
+switchport nonegotiate
+switchport trunk allowed vlan 10,20,30,80
+interface range e0/0 - 1
+switchport mode access
+switchport access vlan 10
+spanning-tree portfast
+
+******SW-Enseignant******
+interface range e0/2 - 3
+switchport trunk encapsulation dot1q
+switchport mode trunk
+switchport nonegotiate
+switchport trunk allowed vlan 10,20,30,80
+exit
+interface range e0/0-1
+switchport mode access
+switchport access vlan 30
+spanning-tree portfast
+exit
+
+******SW-SalleTP******
+interface range e0/3
+switchport trunk encapsulation dot1q
+switchport mode trunk
+switchport nonegotiate
+switchport trunk allowed vlan 10,20,30,80
+exit
+interface range e1/0
+switchport trunk encapsulation dot1q
+switchport mode trunk
+switchport nonegotiate
+switchport trunk allowed vlan 10,20,30,80
+exit
+interface range e0/0
+switchport mode access
+switchport access vlan 20
+spanning-tree portfast
+exit
+interface range e0/1
+switchport mode access
+switchport access vlan 10
+spanning-tree portfast
+exit
+interface range e0/0
+switchport mode access
+switchport access vlan 30
+spanning-tree portfast
+exit
+******SW-Bibl******
+interface range e0/2 - 3
+switchport trunk encapsulation dot1q
+switchport mode trunk
+switchport nonegotiate
+switchport trunk allowed vlan 10,20,30
+exit
+interface range e0/0-1
+switchport mode access
+switchport access vlan 10
+spanning-tree portfast
+exit
+******SWC1*****
+interface range e0/0-3
+switchport trunk encapsulation dot1q
+switchport mode trunk
+switchport trunk allowed vlan 10,20,30
+exit
+int range e1/0-3
+shutdown
+exit
+int range e2/0-3
+shutdown
+exit
+--hrsp--
+int vlan 10
+ip address 10.1.10.100 255.255.255.0
+no shutdown
+standby 10 ip 10.1.10.1
+standby 10 priority 100
+standby 10 preempt
+exit
+int vlan 20
+ip address 10.1.20.100 255.255.255.0
+no shutdown
+standby 20 ip 10.1.20.1
+standby 20 priority 100
+standby 20 preempt
+exit
+interface Vlan 30
+ip address 10.1.30.100 255.255.255.0
+no shutdown
+standby 30 ip 10.1.30.1
+standby 30 priority 50
+standby 30 preempt
+exit
+int Vlan80
+ip address 10.1.80.100 255.255.255.0
+standby 80 ip 10.1.80.1
+standby 80 priority 50
+standby 80 preempt
+no shutdown
+--dhcp---
+ip dhcp excluded-address 10.1.10.1 10.1.10.200
+ip dhcp excluded-address 10.1.20.1 10.1.20.200
+ip dhcp pool dhcpvlan10
+network 10.1.10.0 255.255.255.0
+default-router 10.1.10.1
+dns-server 8.8.8.8
+exit
+ip dhcp pool dhcpvlan20
+network 10.1.20.0 255.255.255.0
+default-router 10.1.20.1
+dns-server 8.8.8.8
+exit
+/*ip dhcp ping packets 0*/
+int e1/0
+no switchport
+ip address 40.0.0.1 255.0.0.0
+no shutdown
+exit
+interface e1/1
+no switchport
+ip address 50.0.0.1 255.0.0.0
+no shutdown
+exit
+int e2/0
+switchport mode access
+switchport access vlan 80
+spanning-tree portfast
+no shutdown
+exit
+
+----etherchannel
+interface Port-channel1
+description etherchannel-CORE1-EDGE1
+no switchport
+ip address 40.0.0.1 255.0.0.0
+exitdes
+interface Port-channel2
+description etherchannel-CORE1-EDGE2
+no switchport
+ip address 50.0.0.1 255.0.0.0
+interface range e1/0 - 1
+channel-group 1 mode active
+interface range e1/2 - 3
+channel-group 2 mode active
+----
+router ospf 1
+router-id 1.1.1.1
+network 10.1.0.0 0.0.255.255 area 0
+network 40.0.0.0 0.255.255.255 area 0
+network 50.0.0.0 0.255.255.255 area 0
+
+
+******SWC2*****
+
+interface range e0/0-3
+switchport trunk encapsulation dot1q
+switchport mode trunk
+switchport trunk allowed vlan 10,20,30
+exit
+int range e1/0-3
+shutdown
+exit
+int range e2/0-3
+shutdown
+exit
+int vlan 10
+ip address 10.1.10.100 255.255.255.0
+no shutdown
+standby 10 ip 10.1.10.1
+standby 10 priority 50
+standby 10 preempt
+exit
+int vlan 20
+ip address 10.1.20.100 255.255.255.0
+no shutdown
+standby 20 ip 10.1.20.1
+standby 20 priority 50
+standby 20 preempt
+exit
+interface Vlan 30
+ip address 10.1.30.100 255.255.255.0
+no shutdown
+standby 30 ip 10.1.30.1
+standby 30 priority 100
+standby 30 preempt
+exit
+int Vlan80
+ip address 10.1.80.200 255.255.255.0
+standby 80 ip 10.1.80.1
+standby 80 priority 100
+standby 80 preempt
+do 
+---
+ip dhcp excluded-address 10.1.30.1 10.1.30.200
+ip dhcp pool dhcpvlan30
+network 10.1.30.0 255.255.255.0
+default-router 10.1.30.1
+dns-server 8.8.8.8
+/*ip dhcp ping packets 0*/
+
+----etherchannel
+interface Port-channel3
+ description etherchannel_CORE2-EDGE1
+ no switchport
+ ip address 70.0.0.1 255.0.0.0
+interface range e1/2 - 3
+ channel-group 3 mode active
+ no shutdown
+interface Port-channel4
+description etherchannel_CORE2-EDGE2 
+no switchport
+ip address 60.0.0.1 255.0.0.0
+interface range e1/0 - 1
+ no switchport
+ channel-group 4 mode active
+ no shutdown
+------
+int e2/0
+switchport mode access
+switchport access vlan 80
+spanning-tree portfast
+no shutdown
+
+******EDGE1******
+
+interface Port-channel1
+description etherchannel_CORE1-EDGE1
+no switchport
+ip address 40.0.0.2 255.0.0.0
+exit
+interface range e0/0 - 1
+no switchport
+no shutdown
+channel-group 1 mode active
+exit
+interface Port-channel3
+no switchport
+no shutdown
+ip address 70.0.0.2 255.0.0.0
+exit
+interface range e0/2 - 3
+no switchport
+no shutdown
+channel-group 3 mode active
+--OSPF
+router ospf 1
+router-id 3.3.3.3
+network 10.1.0.0 0.0.255.255 area 0
+network 60.0.0.0 0.255.255.255 area 0
+network 70.0.0.0 0.255.255.255 area 0
+exit
+interface Serial1/0
+ip address 80.0.0.1 255.0.0.0
+no shutdown
+
+
+********EDGE2**********
+enable
+ip routing
+interface Port-channel2
+description etherchannel_CORE1-EDGE2
+no switchport
+ip address 50.0.0.2 255.0.0.0
+exit
+interface range e0/0 - 1
+no switchport
+channel-group 2 mode active
+no shutdown
+exit
+interface Port-channel4
+description etherchannel_CORE2-CORE2
+no switchport
+ip address 60.0.0.2 255.0.0.0
+!
+interface range e0/2 - 3
+no switchport
+channel-group 4 mode active
+no shutdown
+exit
+interface Serial1/0
+ip address 90.0.0.1 255.0.0.0
+no shutdown
+exit
+------OSPF
+router ospf 1
+router-id 4.4.4.4
+network 50.0.0.0 0.255.255.255 area 0
+network 60.0.0.0 0.255.255.255 area 0
+interface Serial1/0
+ip address 90.0.0.1 255.0.0.0
+no shutdown
+
+******branche1****** 
+
+interface Serial1/0
+ip address 80.0.0.2 255.0.0.0
+no shutdown
+exit
+interface e0/0
+no switchport
+ip address 192.168.2.1 255.255.255.0
+no shutdown
+exit
+router ospf 1
+router-id 5.5.5.5
+network 80.0.0.0 0.255.255.255 area 0
+network 192.168.2.0 0.0.0.255 area 0
+
+******branche2******
+
+interface Serial1/0
+ip address 90.0.0.2 255.0.0.0
+no shutdown
+exit
+interface e0/0
+ip address 192.168.1.1 255.255.255.0
+no shutdown
+exit
+router ospf 1
+router-id 6.6.6.6
+network 90.0.0.0 0.255.255.255 area 0
+network 192.168.1.0 0.0.0.255 area 0
+
+********R20******
+vlan 100
+name DMZ
+exit
+int range e0/0 - 3
+switchport mode access
+switchport access vlan 100
+spanning-tree portfast
+no shutdown
+exit
+
+******linux****
+hostname Linux
+no ip routing
+int e0/0
+no switchport
+ip address 10.1.100.2 255.255.255.0
+no shutdown
+ip default-gateway 10.1.100.1
+exit
+******DNS****
+hostname Serv_DNS
+no ip routing
+int e0/0
+no switchport
+ip address 10.1.100.3 255.255.255.0
+no shutdown
+ip default-gateway 10.1.100.1
+end
